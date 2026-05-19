@@ -1,0 +1,55 @@
+# NorthwindBank CRM server catalogue manifest.
+# Paper reference: Chapter 13 §13.1 (the MCP catalogue).
+#
+# This manifest is the source-of-truth for hosts: who owns the server, what
+# tools it exposes, what scopes those tools require, and the data
+# classification of the data they touch. The catalogue is the gating object
+# for production approval and is signed by the owning team.
+
+id: nb.crm
+name: NorthwindBank CRM
+version: 2.0.0
+description: >
+  Read and write access to the NorthwindBank customer relationship management
+  system. Covers client summary, portfolios, and relationship-manager notes.
+
+owner:
+  team: cx-platform
+  email: cx-platform@northwindbank.example
+
+classification:
+  sensitivity: confidential
+  compliance_tags:
+    - pii
+    - gdpr
+    - eu-only
+
+endpoint:
+  url: https://mcp.internal.northwindbank.example/nb-crm
+  transport: streamable_http
+  audience: api://nb.crm
+
+tools:
+  - name: nb.crm.client.get
+    description: Returns the canonical summary record for a NorthwindBank client.
+    authorization:
+      scopes: [nb.crm.client.read]
+      transactional_consent: false
+    side_effects: none
+    idempotency: idempotent
+
+  - name: nb.crm.portfolio.list
+    description: Lists all portfolios under a given NorthwindBank client.
+    authorization:
+      scopes: [nb.crm.portfolio.read]
+      transactional_consent: false
+    side_effects: none
+    idempotency: idempotent
+
+  - name: nb.crm.client.add_note
+    description: Appends a relationship-manager note to a client record.
+    authorization:
+      scopes: [nb.crm.client.write]
+      transactional_consent: true
+    side_effects: writes
+    idempotency: non-idempotent

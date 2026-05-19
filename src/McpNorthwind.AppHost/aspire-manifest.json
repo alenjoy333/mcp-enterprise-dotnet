@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json.schemastore.org/aspire-8.0.json",
+  "resources": {
+    "policy-sidecar": { "type": "project.v0", "path": "..\\McpNorthwind.Gateway.Sidecar\\McpNorthwind.Gateway.Sidecar.csproj" },
+    "mcp-crm-server": { "type": "project.v0", "path": "..\\McpNorthwind.Mcp.Crm\\McpNorthwind.Mcp.Crm.csproj" },
+    "rm-copilot":     { "type": "project.v0", "path": "..\\McpNorthwind.Host.RMCopilot\\McpNorthwind.Host.RMCopilot.csproj" }
+  }
+}

@@ -1,0 +1,22 @@
+id: nb.crm
+name: NorthwindBank CRM
+version: 2.0.0
+description: Test fixture catalogue manifest used by McpNorthwind.Mcp.Crm.Tests.
+owner:
+  team: cx-platform
+  email: cx-platform@northwindbank.example
+endpoint:
+  url: https://example.test/nb-crm
+  transport: streamable_http
+  audience: api://nb.crm
+tools:
+  - name: nb.crm.client.get
+    description: Returns the canonical summary record for a NorthwindBank client.
+    authorization:
+      scopes: [nb.crm.client.read]
+      transactional_consent: false
+  - name: nb.crm.portfolio.list
+    description: Lists all portfolios under a given NorthwindBank client.
+    authorization:
+      scopes: [nb.crm.portfolio.read]
+      transactional_consent: false

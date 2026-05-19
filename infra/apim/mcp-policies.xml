@@ -1,0 +1,105 @@
+<!--
+  Azure API Management policy for the NorthwindBank MCP gateway.
+  Paper reference: Chapter 9 §9.3.
+
+  Pipeline:
+    1. validate-jwt          → bearer token issued by Entra ID, audience pinned
+    2. check-header          → X-Agent-Id present (host identity)
+    3. set-header            → propagate correlation + trace IDs
+    4. rate-limit-by-key     → 60 requests / minute per (subject, tool)
+    5. send-request          → policy sidecar /evaluate (fail-closed)
+    6. choose                → forward only if sidecar returns allow
+    7. on outbound:          → call policy sidecar /classify-output
+-->
+<policies>
+  <inbound>
+    <base />
+
+    <!-- 1. Validate the user's access token; audience MUST match this resource. -->
+    <validate-jwt header-name="Authorization" failed-validation-httpcode="401"
+                  failed-validation-error-message="Unauthorized">
+      <openid-config url="https://login.microsoftonline.com/{{tenant-id}}/v2.0/.well-known/openid-configuration" />
+      <audiences>
+        <audience>api://nb.crm</audience>
+      </audiences>
+      <required-claims>
+        <claim name="scp" match="any">
+          <value>nb.crm.client.read</value>
+          <value>nb.crm.client.write</value>
+          <value>nb.crm.portfolio.read</value>
+        </claim>
+      </required-claims>
+    </validate-jwt>
+
+    <!-- 2. Require the host to identify itself. -->
+    <check-header name="X-Agent-Id" failed-check-httpcode="400"
+                  failed-check-error-message="X-Agent-Id required" ignore-case="true" />
+
+    <!-- 3. Propagate correlation. -->
+    <set-header name="X-Correlation-Id" exists-action="skip">
+      <value>@(Guid.NewGuid().ToString())</value>
+    </set-header>
+
+    <!-- 4. Per-subject, per-tool rate-limit (60 rpm). -->
+    <rate-limit-by-key calls="60" renewal-period="60"
+                       counter-key="@(context.Request.Headers.GetValueOrDefault(""Authorization"","""") + ":" + context.Request.OriginalUrl.Path)" />
+
+    <!-- 5. Ask the policy sidecar for a decision. Fail closed on any error. -->
+    <send-request mode="new" response-variable-name="policyResponse" timeout="2" ignore-error="false">
+      <set-url>http://policy-sidecar/evaluate</set-url>
+      <set-method>POST</set-method>
+      <set-header name="Content-Type" exists-action="override"><value>application/json</value></set-header>
+      <set-body>@{
+        var subject = context.User?.Identity?.Name ?? "anonymous";
+        var path = context.Request.OriginalUrl.Path;
+        return new JObject(
+          new JProperty("tool", path),
+          new JProperty("actor", subject),
+          new JProperty("arguments", new JObject())
+        ).ToString();
+      }</set-body>
+    </send-request>
+
+    <!-- 6. Block unless sidecar says allow. -->
+    <choose>
+      <when condition="@(((IResponse)context.Variables[""policyResponse""]).Body.As<JObject>(true)["allow"].Value<bool>() == false)">
+        <return-response>
+          <set-status code="403" reason="Forbidden by policy" />
+          <set-body>{"error":"forbidden_by_policy"}</set-body>
+        </return-response>
+      </when>
+    </choose>
+  </inbound>
+
+  <backend>
+    <base />
+  </backend>
+
+  <outbound>
+    <base />
+
+    <!-- 7. Classify outbound payload; redact if restricted. -->
+    <send-request mode="new" response-variable-name="classifyResponse" timeout="2" ignore-error="true">
+      <set-url>http://policy-sidecar/classify-output</set-url>
+      <set-method>POST</set-method>
+      <set-header name="Content-Type" exists-action="override"><value>application/json</value></set-header>
+      <set-body>@{
+        return new JObject(
+          new JProperty("tool", context.Request.OriginalUrl.Path),
+          new JProperty("output", context.Response.Body.As<string>(preserveContent: true))
+        ).ToString();
+      }</set-body>
+    </send-request>
+
+    <choose>
+      <when condition="@(((IResponse)context.Variables[""classifyResponse""]).Body.As<JObject>(true)["classification"].Value<string>() == "restricted")">
+        <set-body>{"error":"output_redacted_by_dlp"}</set-body>
+        <set-status code="451" reason="Unavailable For Legal Reasons" />
+      </when>
+    </choose>
+  </outbound>
+
+  <on-error>
+    <base />
+  </on-error>
+</policies>

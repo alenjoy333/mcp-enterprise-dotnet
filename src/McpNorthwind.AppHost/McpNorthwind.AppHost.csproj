@@ -1,0 +1,15 @@
+<Project Sdk="Aspire.AppHost.Sdk/9.0.0">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsAspireHost>true</IsAspireHost>
+    <UserSecretsId>mcp-northwind-apphost</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\McpNorthwind.Gateway.Sidecar\McpNorthwind.Gateway.Sidecar.csproj" />
+    <ProjectReference Include="..\McpNorthwind.Mcp.Crm\McpNorthwind.Mcp.Crm.csproj" />
+    <ProjectReference Include="..\McpNorthwind.Host.RMCopilot\McpNorthwind.Host.RMCopilot.csproj" />
+  </ItemGroup>
+</Project>
