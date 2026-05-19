@@ -79,4 +79,4 @@ MIT — see `LICENSE`.
 
 ## Citation
 
-> Joy, A. *Productionizing the Model Context Protocol: A .NET Architect's Field Guide to Enterprise-Grade AI Integration.* Version 0.9, May 2026.
+> Joy, A. *Productionizing the Model Context Protocol: A .NET Architect's Field Guide to Enterprise-Grade AI Integration.* Version 1.0, May 2026.
